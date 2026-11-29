@@ -1,0 +1,107 @@
+{
+  "info": {
+    "name": "Library Management System - Week 2",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth - Register",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"email\":\"reader@example.com\",\"name\":\"Reader\",\"password\":\"Password123!\"}" },
+        "url": "{{baseUrl}}/auth/register"
+      }
+    },
+    {
+      "name": "Auth - Login (saves token)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.collectionVariables.set('token', pm.response.json().access_token);"]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"email\":\"librarian@example.com\",\"password\":\"Librarian123!\"}" },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "Users - Profile",
+      "request": { "method": "GET", "url": "{{baseUrl}}/users/profile" }
+    },
+    {
+      "name": "Genres - List",
+      "request": { "method": "GET", "url": "{{baseUrl}}/genres" }
+    },
+    {
+      "name": "Genres - Get one",
+      "request": { "method": "GET", "url": "{{baseUrl}}/genres/1" }
+    },
+    {
+      "name": "Genres - Create (LIBRARIAN)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"name\":\"Poetry\"}" },
+        "url": "{{baseUrl}}/genres"
+      }
+    },
+    {
+      "name": "Genres - Update (LIBRARIAN)",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"name\":\"Poetry and Verse\"}" },
+        "url": "{{baseUrl}}/genres/5"
+      }
+    },
+    {
+      "name": "Genres - Delete (LIBRARIAN)",
+      "request": { "method": "DELETE", "url": "{{baseUrl}}/genres/5" }
+    },
+    {
+      "name": "Books - List with filter, search and pagination",
+      "request": { "method": "GET", "url": "{{baseUrl}}/books?genreId=4&search=code&page=1&limit=5" }
+    },
+    {
+      "name": "Books - Get one",
+      "request": { "method": "GET", "url": "{{baseUrl}}/books/1" }
+    },
+    {
+      "name": "Books - Create (LIBRARIAN)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"title\":\"Test Book\",\"author\":\"Tester\",\"isbn\":\"978-1-111-1111-1\",\"totalCopies\":2,\"genreId\":1}" },
+        "url": "{{baseUrl}}/books"
+      }
+    },
+    {
+      "name": "Books - Update (LIBRARIAN)",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"totalCopies\":5}" },
+        "url": "{{baseUrl}}/books/17"
+      }
+    },
+    {
+      "name": "Books - Delete (LIBRARIAN)",
+      "request": { "method": "DELETE", "url": "{{baseUrl}}/books/17" }
+    }
+  ]
+}
