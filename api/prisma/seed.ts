@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
 
@@ -47,15 +48,27 @@ async function main() {
       author,
       publishedYear,
       isbn: `978-0-000-${String(index + 1).padStart(4, '0')}-0`,
+      totalCopies: 3,
       copiesAvailable: 3,
       genreId: genreIdByName[genre],
     })),
   });
 
+  // Demo accounts for testing only. Their passwords are stored as bcrypt hashes.
   await prisma.user.createMany({
     data: [
-      { email: 'librarian@example.com', name: 'Lydia Librarian', role: 'LIBRARIAN' },
-      { email: 'patron@example.com', name: 'Peter Patron', role: 'PATRON' },
+      {
+        email: 'librarian@example.com',
+        name: 'Lydia Librarian',
+        role: 'LIBRARIAN',
+        passwordHash: await bcrypt.hash('Librarian123!', 10),
+      },
+      {
+        email: 'patron@example.com',
+        name: 'Peter Patron',
+        role: 'PATRON',
+        passwordHash: await bcrypt.hash('Patron123!', 10),
+      },
     ],
   });
 
