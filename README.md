@@ -123,3 +123,41 @@ Inserts 4 genres (Fiction, Science, History, Technology), 16 books spread across
 ## Prisma vs a document database
 
 In a document database such as MongoDB, my first instinct would be to put the genre inside each book document. In Prisma I had to define the relationship first, and the schema, foreign key and migration made me think about how the data connects before I wrote any of it. Seeding also felt different, because I had to create the genres first so each book had a real `genreId`.
+## Week 2: Catalog API and authentication
+
+Run the API with `cd api && npm run start:dev` (needs `DATABASE_URL` and `JWT_SECRET` in `api/.env`, see `api/.env.example`). Demo accounts from the seed: `librarian@example.com` / `Librarian123!` and `patron@example.com` / `Patron123!`. A Postman collection with every endpoint is in `docs/postman_collection.json`.
+
+| Method | Path | Access |
+|---|---|---|
+| POST | `/auth/register` | public, always creates a PATRON |
+| POST | `/auth/login` | public, rate-limited to 10 per minute |
+| GET | `/users/profile` | any logged-in user |
+| GET, POST, PATCH, DELETE | `/genres`, `/genres/:id` | GET public, the rest LIBRARIAN only |
+| GET | `/books?genreId=&search=&page=&limit=` | public |
+| POST, PATCH, DELETE | `/books`, `/books/:id` | LIBRARIAN only |
+
+**Passwords** are hashed with bcrypt before they are saved, and the role is never read from the register request.
+
+**Roles guard** (`api/src/auth/roles.guard.ts`) compares `req.user.role` with the roles listed in `@Roles()`:
+
+    const required = this.reflector.getAllAndOverride<Role[]>(ROLES_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (!required || required.length === 0) return true;
+    const request = context.switchToHttp().getRequest();
+    return !!request.user && required.includes(request.user.role);
+
+**Filtering, search and pagination** (`api/src/books/books.service.ts`) builds a Prisma `where` from the query and applies `skip` and `take`:
+
+    const where: Prisma.BookWhereInput = {};
+    if (genreId) where.genreId = genreId;
+    if (search) {
+      where.OR = [
+        { title: { contains: search, mode: 'insensitive' } },
+        { author: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+    this.prisma.book.findMany({ where, skip: (page - 1) * limit, take: limit });
+
+**Validation** uses `class-validator` decorators on every DTO field, and `main.ts` enables `ValidationPipe({ whitelist: true })` and `enableCors()`.
