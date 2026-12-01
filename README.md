@@ -228,3 +228,47 @@ Stretch tasks done: a sort control (title or author) and a skeleton-loading UI.
 The register endpoint returns the new user and not a token, so the register page logs in straight after registering to get the JWT. The route guard only hides pages; the real protection is the `JwtAuthGuard` and `RolesGuard` on the API.
 
 Stretch task done: a guest's reading list is saved under `readingList:guest`, and when someone logs in it is merged into their own list (`readingList:<userId>`) and the guest list is removed. The booking form has no API endpoint yet, so a valid request is only recorded on the page.
+
+## Week 5: Borrow requests, fines and space bookings
+
+Run the API with `cd api && npm run start:dev`. Run the unit tests with `cd api && npm test`. The tables were added with `npx prisma migrate dev` (see `api/prisma/migrations`).
+
+| Method | Path | Access | What it does |
+|---|---|---|---|
+| POST | `/borrow-requests` | logged in | creates a PENDING request for each book id sent (the reading list) |
+| GET | `/borrow-requests/mine` | logged in | the user's own requests |
+| GET | `/borrow-requests?status=` | LIBRARIAN | admin list, with paging |
+| PATCH | `/borrow-requests/:id` | LIBRARIAN | moves the status on; sets the due date at checkout; works out the fine on return |
+| GET | `/bookings/spaces` | logged in | lists the bookable spaces |
+| POST | `/bookings` | logged in | books a space, after a conflict check |
+| GET | `/bookings/mine` | logged in | the user's own bookings |
+| GET | `/bookings?spaceId=&status=` | LIBRARIAN | admin view of all bookings |
+| PATCH | `/bookings/:id/cancel` | owner or LIBRARIAN | cancels a booking and frees the slot |
+
+**Borrow status flow:** PENDING goes to APPROVED or REJECTED, APPROVED goes to CHECKED_OUT or REJECTED, and CHECKED_OUT goes to RETURNED. Checking out takes one copy off the shelf, only if one is left, and returning puts it back. Any other change gets a 400.
+
+**Fine calculator** (`api/src/borrow-requests/fine-calculator.ts`) is a pure, typed function. A part day counts as a full day, and a return on or before the due date costs nothing:
+
+    export function calculateFine(dueDate: Date, returnDate: Date, ratePerDay: number): number {
+      const lateMs = returnDate.getTime() - dueDate.getTime();
+      if (lateMs <= 0) return 0;
+      const daysLate = Math.ceil(lateMs / MS_PER_DAY);
+      return Math.round(daysLate * ratePerDay * 100) / 100;
+    }
+
+Its Jest test (`fine-calculator.spec.ts`) covers an on-time return, a late return, a part day, rounding and bad input.
+
+**Booking conflict check** (`api/src/bookings/bookings.service.ts`) looks for a confirmed booking in the same space that starts before the new one ends and ends after the new one starts, and throws `ConflictException` if it finds one. The space row is locked inside the transaction, so two requests at the same moment cannot both succeed:
+
+    await tx.$queryRaw`SELECT id FROM "Space" WHERE id = ${dto.spaceId} FOR UPDATE`;
+    const clash = await tx.booking.findFirst({
+      where: {
+        spaceId: dto.spaceId,
+        status: BookingStatus.CONFIRMED,
+        startTime: { lt: end },
+        endTime: { gt: start },
+      },
+    });
+    if (clash) throw new ConflictException('... is already booked ...');
+
+The library's opening hours are checked in the client form only. The server checks that the end is after the start, that the booking is not in the past, and that it lasts at most 4 hours.
