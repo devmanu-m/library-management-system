@@ -191,3 +191,40 @@ The patron-facing catalog is a React + Vite app in `client/`. Start the API firs
     fetch(`${API_URL}/books?${params}`, { signal: controller.signal });
 
 Stretch tasks done: a sort control (title or author) and a skeleton-loading UI.
+
+## Week 4: State, auth and booking in the client
+
+| File | What it does |
+|---|---|
+| `client/src/context/ReadingListContext.jsx` | a reducer for `ADD_BOOK`, `REMOVE_BOOK` and `CLEAR_LIST`, saved to and restored from localStorage |
+| `client/src/App.jsx` | wraps its routes in `<ReadingListProvider>` |
+| `client/src/pages/LoginPage.jsx`, `RegisterPage.jsx` | controlled forms posting to `/auth/login` and `/auth/register`, storing the JWT in localStorage under `token` |
+| `client/src/components/ProtectedRoute.jsx` | redirects to `/login` when there is no token, otherwise renders its children |
+| `client/src/pages/SpaceBookingPage.jsx` | a controlled form with a space dropdown and date, start and end time inputs, with validation |
+| `client/src/components/Navbar.jsx` | shows the reading list count from `ReadingListContext` |
+
+**The reducer** (`ReadingListContext.jsx`):
+
+    export function readingListReducer(state, action) {
+      switch (action.type) {
+        case 'ADD_BOOK':
+          if (state.some((book) => book.id === action.book.id)) return state;
+          return [...state, action.book];
+        case 'REMOVE_BOOK':
+          return state.filter((book) => book.id !== action.id);
+        case 'CLEAR_LIST':
+          return [];
+        default:
+          return state;
+      }
+    }
+
+**The protected route** (`ProtectedRoute.jsx`):
+
+    const { token } = useAuth();
+    if (!token) return <Navigate to="/login" replace state={{ from: location }} />;
+    return children;
+
+The register endpoint returns the new user and not a token, so the register page logs in straight after registering to get the JWT. The route guard only hides pages; the real protection is the `JwtAuthGuard` and `RolesGuard` on the API.
+
+Stretch task done: a guest's reading list is saved under `readingList:guest`, and when someone logs in it is merged into their own list (`readingList:<userId>`) and the guest list is removed. The booking form has no API endpoint yet, so a valid request is only recorded on the page.
