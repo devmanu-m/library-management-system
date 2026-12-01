@@ -161,3 +161,33 @@ Run the API with `cd api && npm run start:dev` (needs `DATABASE_URL` and `JWT_SE
     this.prisma.book.findMany({ where, skip: (page - 1) * limit, take: limit });
 
 **Validation** uses `class-validator` decorators on every DTO field, and `main.ts` enables `ValidationPipe({ whitelist: true })` and `enableCors()`.
+
+## Week 3: React catalog client
+
+The patron-facing catalog is a React + Vite app in `client/`. Start the API first (`cd api && npm run start:dev`), then run `cd client && npm install && npm run dev` and open http://localhost:5173. `client/.env` holds `VITE_API_URL=http://localhost:3000`, which is only the API address and not a secret.
+
+| File | What it does |
+|---|---|
+| `client/src/main.jsx` | wraps `<App />` in `<BrowserRouter>` |
+| `client/src/App.jsx` | routes for `/` and `/books/:id` |
+| `client/src/pages/HomePage.jsx` | holds the shared search, genre and sort state and renders `SearchBar` and `BookGrid` |
+| `client/src/components/BookGrid.jsx` | fetches `GET /books` with `genreId` and `search`, with loading (skeleton), error and empty states |
+| `client/src/components/BookCard.jsx` | renders one book, used with `key={book.id}` |
+| `client/src/components/SearchBar.jsx` | debounces typing with `setTimeout` and a cleanup |
+| `client/src/pages/BookDetail.jsx` | reads the id with `useParams()` and fetches `GET /books/:id` |
+
+**Debounce** (`SearchBar.jsx`) waits 400 ms after the last keystroke before calling `onSearch`, and the cleanup cancels the timer when the user types again:
+
+    useEffect(() => {
+      const timer = setTimeout(() => onSearch(text.trim()), 400);
+      return () => clearTimeout(timer);
+    }, [text, onSearch]);
+
+**Fetching with filters** (`BookGrid.jsx`) builds the query string from the shared state and aborts stale requests:
+
+    const params = new URLSearchParams({ limit: '100' });
+    if (genreId) params.set('genreId', genreId);
+    if (search) params.set('search', search);
+    fetch(`${API_URL}/books?${params}`, { signal: controller.signal });
+
+Stretch tasks done: a sort control (title or author) and a skeleton-loading UI.
