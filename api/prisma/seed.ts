@@ -25,11 +25,22 @@ const books: [string, string, number, string][] = [
   ['Eloquent JavaScript', 'Marijn Haverbeke', 2011, 'Technology'],
 ];
 
+const spaces: { name: string; capacity: number }[] = [
+  { name: 'Study Room A', capacity: 4 },
+  { name: 'Study Room B', capacity: 6 },
+  { name: 'Computer Lab', capacity: 20 },
+  { name: 'Quiet Reading Area', capacity: 30 },
+  { name: 'Meeting Room', capacity: 12 },
+];
+
 async function main() {
-  // Clear old data (children first) so the seed can be run again safely
+  // Clear old data, children first, so the seed can be run again safely
+  await prisma.borrowRequest.deleteMany();
+  await prisma.booking.deleteMany();
   await prisma.review.deleteMany();
   await prisma.book.deleteMany();
   await prisma.genre.deleteMany();
+  await prisma.space.deleteMany();
   await prisma.user.deleteMany();
 
   await prisma.genre.createMany({
@@ -54,6 +65,8 @@ async function main() {
     })),
   });
 
+  await prisma.space.createMany({ data: spaces });
+
   // Demo accounts for testing only. Their passwords are stored as bcrypt hashes.
   await prisma.user.createMany({
     data: [
@@ -72,9 +85,9 @@ async function main() {
     ],
   });
 
-  const genreCount = await prisma.genre.count();
-  const bookCount = await prisma.book.count();
-  console.log(`Seeded ${genreCount} genres and ${bookCount} books.`);
+  console.log(
+    `Seeded ${await prisma.genre.count()} genres, ${await prisma.book.count()} books and ${await prisma.space.count()} spaces.`,
+  );
 }
 
 main()
